@@ -21,8 +21,17 @@
         <button class="primary-button" type="submit" id="signInButton">Masuk</button>
         <button class="small-button" type="button" id="signUpButton">Buat akun</button>
       </div>
-      <p id="authMessage" class="auth-message" role="status"></p>
+      <button class="text-button" type="button" id="forgotPasswordButton">Lupa password?</button>
     </form>
+    <form id="passwordUpdateForm" class="auth-card" hidden>
+      <p class="eyebrow">PEMULIHAN AKUN</p>
+      <h1>Buat password baru</h1>
+      <p class="subtitle">Gunakan password minimal 8 karakter.</p>
+      <label>Password baru<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="primary-button" type="submit">Simpan password baru</button>
+      <button class="text-button" type="button" id="backToSignIn">Kembali ke masuk</button>
+    </form>
+    <p id="authMessage" class="auth-message" role="status"></p>
   </section>
 
   <main class="dashboard" id="dashboard" hidden>
@@ -190,6 +199,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

@@ -357,9 +357,11 @@ document.querySelector("#activeCard").addEventListener("click", () => showDetail
 document.querySelector("#urgentCard").addEventListener("click", () => showDetails("future"));
 document.querySelector("#closeDetail").addEventListener("click", () => detailModal.close());
 
-function showAuth(message) {
+function showAuth(message, mode = "login") {
   authPanel.hidden = false;
   dashboard.hidden = true;
+  document.querySelector("#authForm").hidden = mode !== "login";
+  document.querySelector("#passwordUpdateForm").hidden = mode !== "recovery";
   authMessage.textContent = message || "";
 }
 
@@ -445,6 +447,8 @@ async function initializeCloud() {
       showAuth("Anda sudah keluar.");
     } else if (event === "SIGNED_IN" && session?.user) {
       setTimeout(() => loadAuthenticatedDashboard(session.user), 0);
+    } else if (event === "PASSWORD_RECOVERY") {
+      setTimeout(() => showAuth("Masukkan password baru.", "recovery"), 0);
     }
   });
 
@@ -481,6 +485,38 @@ document.querySelector("#signUpButton").addEventListener("click", async () => {
   } else {
     authMessage.textContent = "Akun berhasil dibuat.";
   }
+});
+
+document.querySelector("#forgotPasswordButton").addEventListener("click", async () => {
+  const emailInput = document.querySelector("#authEmail");
+  if (!emailInput.value || !emailInput.checkValidity()) {
+    authMessage.textContent = "Masukkan email akun Anda terlebih dahulu.";
+    emailInput.focus();
+    return;
+  }
+  authMessage.textContent = "Mengirim tautan pemulihan...";
+  const { error } = await cloudClient.auth.resetPasswordForEmail(emailInput.value.trim(), {
+    redirectTo: `${window.location.origin}${window.location.pathname}`
+  });
+  authMessage.textContent = error
+    ? `Gagal mengirim email pemulihan: ${error.message}`
+    : "Tautan pemulihan dikirim. Periksa inbox atau folder spam email Anda.";
+});
+
+document.querySelector("#passwordUpdateForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  authMessage.textContent = "Menyimpan password baru...";
+  const password = document.querySelector("#newPassword").value;
+  const { data, error } = await cloudClient.auth.updateUser({ password });
+  if (error) {
+    authMessage.textContent = `Gagal memperbarui password: ${error.message}`;
+    return;
+  }
+  await loadAuthenticatedDashboard(data.user);
+});
+
+document.querySelector("#backToSignIn").addEventListener("click", () => {
+  showAuth("Silakan masuk dengan password Anda.");
 });
 
 document.querySelector("#signOutButton").addEventListener("click", async () => {
