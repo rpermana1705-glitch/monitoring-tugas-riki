@@ -61,6 +61,19 @@ function loadState() {
   }
 }
 
+function createEmptyState() {
+  return {
+    tasks: [],
+    settings: {
+      name: "Mahasiswa",
+      period: defaultSettings.period,
+      snapshot: new Date().toISOString().slice(0, 10)
+    },
+    activeSemester: 1,
+    version: 3
+  };
+}
+
 let state = loadState();
 let cloudClient = null;
 let cloudSaveTimer = null;
@@ -82,7 +95,8 @@ let activeDetailType = "future";
 today.setHours(0, 0, 0, 0);
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const storageKey = currentUser ? `${STORAGE_KEY}:${currentUser.id}` : STORAGE_KEY;
+  localStorage.setItem(storageKey, JSON.stringify(state));
   render();
   if (cloudClient && !applyingRemoteUpdate) {
     clearTimeout(cloudSaveTimer);
@@ -399,9 +413,17 @@ async function loadAuthenticatedDashboard(user) {
   if (data?.data) {
     applyingRemoteUpdate = true;
     state = data.data;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    applyingRemoteUpdate = false;
+  } else {
+    const userStorageKey = `${STORAGE_KEY}:${user.id}`;
+    try {
+      state = JSON.parse(localStorage.getItem(userStorageKey)) || createEmptyState();
+    } catch {
+      state = createEmptyState();
+    }
+    applyingRemoteUpdate = true;
   }
+  localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(state));
+  applyingRemoteUpdate = false;
 
   authPanel.hidden = true;
   dashboard.hidden = false;
@@ -431,7 +453,7 @@ async function loadAuthenticatedDashboard(user) {
       if (!payload.new?.data || payload.new.owner_id !== currentUser?.id) return;
       applyingRemoteUpdate = true;
       state = payload.new.data;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(state));
       render();
       applyingRemoteUpdate = false;
       status.textContent = "Diperbarui live";
