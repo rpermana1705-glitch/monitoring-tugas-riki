@@ -41,20 +41,23 @@ const defaultSettings = {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!saved) return { tasks: defaultTasks, settings: defaultSettings, activeSemester: 1, version: 2 };
+    if (!saved) return { tasks: defaultTasks, settings: defaultSettings, activeSemester: 1, version: 3 };
     saved.tasks = saved.tasks.map(task => ({
       ...task,
       semester: Number(task.semester) || 1
     }));
-    if (saved.version !== 2) {
-      saved.tasks = saved.tasks.map(task => ({ ...task, status: 1 }));
+    if (saved.version !== 3) {
+      saved.tasks = saved.tasks.map(task => ({
+        ...task,
+        status: Number(task.semester) === 1 ? 1 : task.status
+      }));
       saved.activeSemester = 1;
-      saved.version = 2;
+      saved.version = 3;
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     return saved;
   } catch {
-    return { tasks: defaultTasks, settings: defaultSettings, activeSemester: 1, version: 2 };
+    return { tasks: defaultTasks, settings: defaultSettings, activeSemester: 1, version: 3 };
   }
 }
 
