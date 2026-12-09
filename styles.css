@@ -57,6 +57,7 @@ button.text-button:focus-visible { outline: 2px solid var(--blue); outline-offse
 }
 .password-toggle:hover { color: #d3e2ff; }
 .password-toggle:focus-visible { outline: 2px solid var(--blue); border-radius: 4px; }
+.auth-card .install-app-button { margin-top: 12px; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #263959; padding-bottom: 18px; }
 .eyebrow { margin: 0 0 5px; color: #83aef0; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; }
 h1 { margin: 0; font-size: clamp(32px, 4vw, 44px); line-height: 1.05; }

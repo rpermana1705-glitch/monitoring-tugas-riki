@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard Tugas Kuliah</title>
+  <meta name="theme-color" content="#0c172d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,6 +32,7 @@
         <button class="small-button" type="button" id="signUpButton">Buat akun</button>
       </div>
       <button class="text-button" type="button" id="forgotPasswordButton">Lupa password?</button>
+      <button class="small-button install-app-button" type="button" hidden>Pasang aplikasi</button>
     </form>
     <form id="passwordUpdateForm" class="auth-card" hidden>
       <p class="eyebrow">PEMULIHAN AKUN</p>
@@ -55,6 +61,7 @@
         <span>Periode <b id="periodText">2026/2027 (Ganjil)</b></span>
         <span>Snapshot <b id="snapshotText">9 Desember 2026</b></span>
         <span id="syncStatus">Mode lokal</span>
+        <button class="small-button install-app-button" type="button" hidden>Pasang aplikasi</button>
         <button class="small-button" id="signOutButton" hidden>Keluar</button>
         <label class="semester-select">Semester
           <select id="semesterSelect">
@@ -209,6 +216,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

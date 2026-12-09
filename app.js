@@ -578,4 +578,34 @@ document.querySelector("#signOutButton").addEventListener("click", async () => {
   if (error) document.querySelector("#syncStatus").textContent = `Gagal keluar: ${error.message}`;
 });
 
+let deferredInstallPrompt = null;
+const installButtons = document.querySelectorAll(".install-app-button");
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButtons.forEach(button => { button.hidden = false; });
+});
+
+installButtons.forEach(button => {
+  button.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    await deferredInstallPrompt.prompt();
+    deferredInstallPrompt = null;
+    installButtons.forEach(installButton => { installButton.hidden = true; });
+  });
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  installButtons.forEach(button => { button.hidden = true; });
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(error => console.error("Service worker registration failed:", error));
+  });
+}
+
 initializeCloud();
