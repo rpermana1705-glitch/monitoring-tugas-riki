@@ -65,9 +65,14 @@ let state = loadState();
 let cloudClient = null;
 let cloudSaveTimer = null;
 let applyingRemoteUpdate = false;
+let currentUser = null;
+let realtimeChannel = null;
 const taskModal = document.querySelector("#taskModal");
 const settingsModal = document.querySelector("#settingsModal");
 const detailModal = document.querySelector("#detailModal");
+const authPanel = document.querySelector("#authPanel");
+const dashboard = document.querySelector("#dashboard");
+const authMessage = document.querySelector("#authMessage");
 let today = new Date(`${state.settings.snapshot}T00:00:00`);
 let activeDetailType = "future";
 today.setHours(0, 0, 0, 0);
@@ -82,10 +87,16 @@ function saveState() {
 }
 
 async function saveToCloud() {
+  if (!cloudClient || !currentUser) return;
   const status = document.querySelector("#syncStatus");
   const { error } = await cloudClient
     .from("dashboard_state")
-    .upsert({ id: "riki-permana", data: state, updated_at: new Date().toISOString() });
+    .upsert({
+      id: currentUser.id,
+      owner_id: currentUser.id,
+      data: state,
+      updated_at: new Date().toISOString()
+    });
   if (error) {
     status.textContent = "Gagal sinkron";
     status.classList.remove("online");
@@ -93,6 +104,7 @@ async function saveToCloud() {
     status.textContent = "Tersinkron";
     status.classList.add("online");
   }
+  return !error;
 }
 
 function formatDate(value) {
@@ -345,44 +357,63 @@ document.querySelector("#activeCard").addEventListener("click", () => showDetail
 document.querySelector("#urgentCard").addEventListener("click", () => showDetails("future"));
 document.querySelector("#closeDetail").addEventListener("click", () => detailModal.close());
 
-async function initializeCloud() {
-  const config = window.SUPABASE_CONFIG;
-  const status = document.querySelector("#syncStatus");
-  if (!config?.url || !config?.anonKey || config.url.includes("YOUR_")) {
-    status.textContent = "Mode lokal";
-    return;
-  }
+function showAuth(message) {
+  authPanel.hidden = false;
+  dashboard.hidden = true;
+  authMessage.textContent = message || "";
+}
 
-  cloudClient = window.supabase.createClient(config.url, config.anonKey);
-  status.textContent = "Menghubungkan...";
+async function loadAuthenticatedDashboard(user) {
+  currentUser = user;
+  const status = document.querySelector("#syncStatus");
+  status.textContent = "Memuat data...";
 
   const { data, error } = await cloudClient
     .from("dashboard_state")
     .select("data")
-    .eq("id", "riki-permana")
+    .eq("id", user.id)
+    .eq("owner_id", user.id)
     .maybeSingle();
 
-  if (!error && data?.data) {
+  if (error) {
+    currentUser = null;
+    showAuth(`Gagal memuat data. Pastikan SQL sudah dijalankan. ${error.message}`);
+    return;
+  }
+
+  if (data?.data) {
     applyingRemoteUpdate = true;
     state = data.data;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     applyingRemoteUpdate = false;
-  } else if (!error) {
-    await saveToCloud();
   }
 
-  if (error) {
-    status.textContent = "Cloud belum siap";
-    status.classList.remove("online");
-  } else {
-    status.textContent = "Tersinkron";
-    status.classList.add("online");
+  authPanel.hidden = true;
+  dashboard.hidden = false;
+  document.querySelector("#signOutButton").hidden = false;
+  render();
+
+  if (!data) {
+    const saved = await saveToCloud();
+    if (!saved) {
+      showAuth("Gagal menyimpan data awal. Periksa konfigurasi tabel dan kebijakan SQL.");
+      return;
+    }
   }
 
-  cloudClient
-    .channel("dashboard-state")
-    .on("postgres_changes", { event: "*", schema: "public", table: "dashboard_state" }, payload => {
-      if (!payload.new?.data) return;
+  status.textContent = "Tersinkron";
+  status.classList.add("online");
+
+  if (realtimeChannel) await cloudClient.removeChannel(realtimeChannel);
+  realtimeChannel = cloudClient
+    .channel(`dashboard-state-${user.id}`)
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "dashboard_state",
+      filter: `owner_id=eq.${user.id}`
+    }, payload => {
+      if (!payload.new?.data || payload.new.owner_id !== currentUser?.id) return;
       applyingRemoteUpdate = true;
       state = payload.new.data;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -392,9 +423,69 @@ async function initializeCloud() {
       status.classList.add("online");
     })
     .subscribe();
-
-  render();
 }
 
-render();
+async function initializeCloud() {
+  const config = window.SUPABASE_CONFIG;
+  const status = document.querySelector("#syncStatus");
+  if (!config?.url || !config?.anonKey || config.url.includes("YOUR_")) {
+    status.textContent = "Mode lokal";
+    dashboard.hidden = false;
+    render();
+    return;
+  }
+
+  cloudClient = window.supabase.createClient(config.url, config.anonKey);
+  showAuth("Masuk dengan akun Anda untuk melanjutkan.");
+
+  cloudClient.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT") {
+      currentUser = null;
+      document.querySelector("#signOutButton").hidden = true;
+      showAuth("Anda sudah keluar.");
+    } else if (event === "SIGNED_IN" && session?.user) {
+      setTimeout(() => loadAuthenticatedDashboard(session.user), 0);
+    }
+  });
+
+  const { data, error } = await cloudClient.auth.getSession();
+  if (error) {
+    showAuth(`Gagal menghubungkan akun. ${error.message}`);
+  } else if (data.session?.user) {
+    await loadAuthenticatedDashboard(data.session.user);
+  }
+}
+
+document.querySelector("#authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  authMessage.textContent = "Sedang masuk...";
+  const email = document.querySelector("#authEmail").value.trim();
+  const password = document.querySelector("#authPassword").value;
+  const { error } = await cloudClient.auth.signInWithPassword({ email, password });
+  if (error) authMessage.textContent = `Gagal masuk: ${error.message}`;
+});
+
+document.querySelector("#signUpButton").addEventListener("click", async () => {
+  authMessage.textContent = "Membuat akun...";
+  const email = document.querySelector("#authEmail").value.trim();
+  const password = document.querySelector("#authPassword").value;
+  if (!email || password.length < 8) {
+    authMessage.textContent = "Isi email dan password minimal 8 karakter.";
+    return;
+  }
+  const { data, error } = await cloudClient.auth.signUp({ email, password });
+  if (error) {
+    authMessage.textContent = `Gagal membuat akun: ${error.message}`;
+  } else if (!data.session) {
+    authMessage.textContent = "Akun dibuat. Periksa email untuk konfirmasi, lalu masuk.";
+  } else {
+    authMessage.textContent = "Akun berhasil dibuat.";
+  }
+});
+
+document.querySelector("#signOutButton").addEventListener("click", async () => {
+  const { error } = await cloudClient.auth.signOut();
+  if (error) document.querySelector("#syncStatus").textContent = `Gagal keluar: ${error.message}`;
+});
+
 initializeCloud();
