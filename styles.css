@@ -28,7 +28,20 @@ button { cursor: pointer; }
 .auth-card .subtitle { margin: 10px 0 20px; }
 .auth-actions { display: flex; gap: 10px; align-items: center; }
 .auth-message { min-height: 18px; margin: 14px 0 0; color: var(--blue-2); font-size: 13px; }
-.text-button { display: block; margin-top: 14px; padding: 0; border: 0; background: transparent; color: var(--blue-2); font-size: 13px; }
+button.text-button {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue-2);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button.text-button:hover { color: #d3e2ff; }
+button.text-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 2px; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #263959; padding-bottom: 18px; }
 .eyebrow { margin: 0 0 5px; color: #83aef0; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; }
 h1 { margin: 0; font-size: clamp(32px, 4vw, 44px); line-height: 1.05; }
