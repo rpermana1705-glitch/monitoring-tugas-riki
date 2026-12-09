@@ -1,0 +1,397 @@
+const STORAGE_KEY = "college-task-monitor-v1";
+
+const subjects = [
+  "Algoritma dan pemrograman",
+  "Matematika dasar",
+  "Pendidikan Agama Islam",
+  "Pendidikan kewarganegaraan",
+  "pengantar sistem informasi",
+  "sistem operasi"
+];
+
+const sessionDates = [
+  ["2026-09-14", "2026-09-20"],
+  ["2026-09-21", "2026-09-27"],
+  ["2026-09-28", "2026-10-04"],
+  ["2026-10-05", "2026-10-11"],
+  ["2026-10-12", "2026-10-18"],
+  ["2026-10-19", "2026-10-25"],
+  ["2026-10-26", "2026-11-01"],
+  ["2026-11-02", "2026-11-08"]
+];
+
+const defaultTasks = subjects.flatMap((subject, subjectIndex) =>
+  sessionDates.map((dates, sessionIndex) => ({
+    id: `${subjectIndex + 1}-${sessionIndex + 1}`,
+    subject,
+    semester: 1,
+    session: sessionIndex + 1,
+    status: 1,
+    start: dates[0],
+    deadline: dates[1]
+  }))
+);
+
+const defaultSettings = {
+  name: "RIKI PERMANA",
+  period: "2026/2027 (Ganjil)",
+  snapshot: "2026-09-24"
+};
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!saved) return { tasks: defaultTasks, settings: defaultSettings, activeSemester: 1, version: 2 };
+    saved.tasks = saved.tasks.map(task => ({
+      ...task,
+      semester: Number(task.semester) || 1
+    }));
+    if (saved.version !== 2) {
+      saved.tasks = saved.tasks.map(task => ({ ...task, status: 1 }));
+      saved.activeSemester = 1;
+      saved.version = 2;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    return saved;
+  } catch {
+    return { tasks: defaultTasks, settings: defaultSettings, activeSemester: 1, version: 2 };
+  }
+}
+
+let state = loadState();
+let cloudClient = null;
+let cloudSaveTimer = null;
+let applyingRemoteUpdate = false;
+const taskModal = document.querySelector("#taskModal");
+const settingsModal = document.querySelector("#settingsModal");
+const detailModal = document.querySelector("#detailModal");
+let today = new Date(`${state.settings.snapshot}T00:00:00`);
+let activeDetailType = "future";
+today.setHours(0, 0, 0, 0);
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  render();
+  if (cloudClient && !applyingRemoteUpdate) {
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(saveToCloud, 300);
+  }
+}
+
+async function saveToCloud() {
+  const status = document.querySelector("#syncStatus");
+  const { error } = await cloudClient
+    .from("dashboard_state")
+    .upsert({ id: "riki-permana", data: state, updated_at: new Date().toISOString() });
+  if (error) {
+    status.textContent = "Gagal sinkron";
+    status.classList.remove("online");
+  } else {
+    status.textContent = "Tersinkron";
+    status.classList.add("online");
+  }
+}
+
+function formatDate(value) {
+  if (!value) return "";
+  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" })
+    .format(new Date(`${value}T00:00:00`));
+}
+
+function render() {
+  today = new Date(`${state.settings.snapshot}T00:00:00`);
+  today.setHours(0, 0, 0, 0);
+  document.querySelector("h1").textContent = state.settings.name;
+  document.querySelector("#periodText").textContent = state.settings.period;
+  document.querySelector("#snapshotText").textContent = formatDate(state.settings.snapshot);
+
+  state.activeSemester = Number(state.activeSemester) || 1;
+  document.querySelector("#semesterSelect").value = String(state.activeSemester);
+  const tasks = state.tasks.filter(task => Number(task.semester) === state.activeSemester);
+  const completed = tasks.filter(task => task.status === 1).length;
+  const remaining = tasks.length - completed;
+  const total = tasks.length ? Math.round(completed / tasks.length * 1000) / 10 : 0;
+  document.querySelector("#totalProgress").textContent = `${total.toFixed(1)}%`;
+  document.querySelector("#totalProgressDetail").textContent = `${completed} dari ${tasks.length} tugas selesai`;
+  document.querySelector("#completedCount").textContent = completed;
+  document.querySelector("#remainingCount").textContent = remaining;
+
+  const overdue = tasks.filter(task => task.status === 0 && new Date(`${task.deadline}T23:59:59`) < today);
+  const active = tasks.filter(task => {
+    if (task.status === 1) return false;
+    const start = new Date(`${task.start}T00:00:00`);
+    const deadline = new Date(`${task.deadline}T23:59:59`);
+    return start <= today && today <= deadline;
+  });
+  const futureTasks = tasks
+    .filter(task => task.status === 0 && new Date(`${task.deadline}T23:59:59`) >= today)
+    .sort((a, b) => a.deadline.localeCompare(b.deadline));
+  document.querySelector("#activeCount").textContent = `${active.length} sedang aktif · ${overdue.length} lewat`;
+  document.querySelector("#overdueCount").textContent = `${overdue.length} tugas perlu ditinjau`;
+  document.querySelector("#activeSummary").textContent = `${active.length} tugas sedang aktif`;
+  document.querySelector("#urgentSummary").textContent = futureTasks.length
+    ? `${futureTasks.length} deadline mendatang`
+    : overdue.length ? `${overdue.length} tugas melewati deadline` : "Tidak ada deadline";
+
+  const subjects = [...new Set(tasks.map(task => task.subject))];
+  const subjectList = document.querySelector("#subjectList");
+  const subjectRows = subjects.map(subject => {
+    const subjectTasks = tasks.filter(task => task.subject === subject);
+    const done = subjectTasks.filter(task => task.status === 1).length;
+    const percent = subjectTasks.length ? done / subjectTasks.length * 100 : 0;
+    return `<div class="subject-row" data-subject="${escapeHtml(subject)}">
+      <div class="subject-heading"><span>${escapeHtml(subject)}</span><span>${done}/${subjectTasks.length} · ${percent.toFixed(1)}%</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>
+    </div>`;
+  });
+  subjectList.innerHTML = subjectRows.join("") || `<p class="subtitle">Belum ada data tugas.</p>`;
+  document.querySelectorAll(".subject-row").forEach(row => row.addEventListener("click", () => {
+    openTaskEditor(tasks.find(task => task.subject === row.dataset.subject));
+  }));
+
+  const maxSession = Math.max(8, ...tasks.map(task => Number(task.session) || 1));
+  const sessions = [];
+  for (let session = 1; session <= maxSession; session++) {
+    const sessionTasks = tasks.filter(task => Number(task.session) === session);
+    const done = sessionTasks.filter(task => task.status === 1).length;
+    const percent = sessionTasks.length ? done / sessionTasks.length * 100 : 0;
+    const dates = sessionTasks.map(task => task.start).filter(Boolean).sort();
+    const deadlines = sessionTasks.map(task => task.deadline).filter(Boolean).sort();
+    const detail = sessionTasks.length
+      ? `${formatDate(dates[0]).replace(/ 20\d{2}$/, "")} - ${formatDate(deadlines[deadlines.length - 1]).replace(/ 20\d{2}$/, "")}`
+      : "Belum ada tugas";
+    sessions.push({ session, percent, detail, count: sessionTasks.length });
+  }
+  document.querySelector("#sessionCount").textContent = `${maxSession} sesi`;
+  document.querySelector("#sessionGrid").innerHTML = sessions.map(item => `
+    <div class="session-card ${item.count && item.percent < 100 ? "active" : ""}" data-session="${item.session}">
+      <div class="session-card-title"><span>Sesi ${item.session}</span><span>${item.percent.toFixed(1)}%</span></div>
+      <p>${escapeHtml(item.detail)}</p>
+      <div class="progress-track"><div class="progress-fill" style="width:${item.percent}%"></div></div>
+    </div>`).join("");
+  document.querySelectorAll(".session-card").forEach(card => card.addEventListener("click", () => openSessionEditor(Number(card.dataset.session))));
+
+  const nearest = [...tasks]
+    .filter(task => task.status === 0)
+    .sort((a, b) => a.deadline.localeCompare(b.deadline))[0];
+  if (nearest) {
+    document.querySelector("#focusText").textContent = `Sesi ${nearest.session}`;
+    document.querySelector("#focusDetail").textContent = `${nearest.subject} · deadline ${formatDate(nearest.deadline)}`;
+  } else {
+    document.querySelector("#focusText").textContent = "Tidak ada";
+    document.querySelector("#focusDetail").textContent = "Semua tugas selesai";
+  }
+
+  const semesterGrid = document.querySelector("#semesterGrid");
+  semesterGrid.innerHTML = Array.from({ length: 8 }, (_, index) => {
+    const semester = index + 1;
+    const semesterTasks = state.tasks.filter(task => Number(task.semester) === semester);
+    const done = semesterTasks.filter(task => task.status === 1).length;
+    const percent = semesterTasks.length ? done / semesterTasks.length * 100 : 0;
+    return `
+      <div class="semester-card ${semester === state.activeSemester ? "active" : ""}" data-semester="${semester}">
+        <strong>Semester ${semester}</strong>
+        <span>${done}/${semesterTasks.length} tugas selesai</span>
+        <div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>
+      </div>`;
+  }).join("");
+  document.querySelectorAll(".semester-card").forEach(card => card.addEventListener("click", () => {
+    state.activeSemester = Number(card.dataset.semester);
+    saveState();
+  }));
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]);
+}
+
+function openTaskEditor(task) {
+  document.querySelector("#modalTitle").textContent = task ? "Edit tugas" : "Tambah tugas";
+  document.querySelector("#taskId").value = task?.id || "";
+  document.querySelector("#taskSubject").value = task?.subject || "";
+  document.querySelector("#taskSession").value = task?.session || 1;
+  document.querySelector("#taskSemester").value = String(task?.semester || state.activeSemester);
+  document.querySelector("#taskStatus").value = String(task?.status ?? 0);
+  document.querySelector("#taskStart").value = task?.start || state.settings.snapshot;
+  document.querySelector("#taskDeadline").value = task?.deadline || state.settings.snapshot;
+  document.querySelector("#deleteTask").hidden = !task;
+  taskModal.showModal();
+}
+
+function openSessionEditor(session) {
+  const task = state.tasks.find(item =>
+    Number(item.semester) === state.activeSemester && Number(item.session) === session
+  );
+  if (task) openTaskEditor(task);
+  else {
+    openTaskEditor(null);
+    document.querySelector("#taskSession").value = session;
+  }
+}
+
+document.querySelector("#addTask").addEventListener("click", () => openTaskEditor(null));
+document.querySelector("#closeModal").addEventListener("click", () => taskModal.close());
+document.querySelector("#taskForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const id = document.querySelector("#taskId").value;
+  const task = {
+    id: id || crypto.randomUUID(),
+    subject: document.querySelector("#taskSubject").value.trim(),
+    semester: Number(document.querySelector("#taskSemester").value),
+    session: Number(document.querySelector("#taskSession").value),
+    status: Number(document.querySelector("#taskStatus").value),
+    start: document.querySelector("#taskStart").value,
+    deadline: document.querySelector("#taskDeadline").value
+  };
+  if (id) state.tasks = state.tasks.map(item => item.id === id ? task : item);
+  else state.tasks.push(task);
+  taskModal.close();
+  if (detailModal.open) detailModal.close();
+  saveState();
+});
+
+document.querySelector("#deleteTask").addEventListener("click", () => {
+  const id = document.querySelector("#taskId").value;
+  if (id && confirm("Hapus tugas ini?")) {
+    state.tasks = state.tasks.filter(task => task.id !== id);
+    taskModal.close();
+    if (detailModal.open) detailModal.close();
+    saveState();
+  }
+});
+
+document.querySelector("#semesterSelect").addEventListener("change", event => {
+  state.activeSemester = Number(event.target.value);
+  saveState();
+});
+
+document.querySelector("#openSettings").addEventListener("click", () => {
+  document.querySelector("#studentName").value = state.settings.name;
+  document.querySelector("#periodInput").value = state.settings.period;
+  document.querySelector("#snapshotInput").value = state.settings.snapshot;
+  settingsModal.showModal();
+});
+document.querySelector("#closeSettings").addEventListener("click", () => settingsModal.close());
+document.querySelector("#settingsForm").addEventListener("submit", event => {
+  event.preventDefault();
+  state.settings = {
+    name: document.querySelector("#studentName").value.trim(),
+    period: document.querySelector("#periodInput").value.trim(),
+    snapshot: document.querySelector("#snapshotInput").value
+  };
+  settingsModal.close();
+  saveState();
+});
+
+function showDetails(type) {
+  const tasks = state.tasks.filter(task => Number(task.semester) === state.activeSemester);
+  let title = "";
+  let eyebrow = "";
+  let items = [];
+
+  if (type === "overdue") {
+    title = "Tugas perlu ditinjau";
+    eyebrow = "MELEWATI DEADLINE";
+    items = tasks.filter(task => task.status === 0 && new Date(`${task.deadline}T23:59:59`) < today);
+  } else if (type === "active") {
+    title = "Tugas sedang aktif";
+    eyebrow = "BERLANGSUNG SAAT INI";
+    items = tasks.filter(task => {
+      if (task.status === 1) return false;
+      const start = new Date(`${task.start}T00:00:00`);
+      const deadline = new Date(`${task.deadline}T23:59:59`);
+      return start <= today && today <= deadline;
+    });
+  } else {
+    title = "Deadline mendatang";
+    eyebrow = "JADWAL TERDEKAT";
+    items = tasks
+      .filter(task => task.status === 0 && new Date(`${task.deadline}T23:59:59`) >= today)
+      .sort((a, b) => a.deadline.localeCompare(b.deadline));
+  }
+
+  document.querySelector("#detailEyebrow").textContent = eyebrow;
+  document.querySelector("#detailTitle").textContent = title;
+  document.querySelector("#detailList").innerHTML = items.length ? items.map(task => `
+    <div class="detail-item" data-task-id="${escapeHtml(task.id)}" role="button" tabindex="0" title="Klik untuk mengedit tugas">
+      <div>
+        <strong>${escapeHtml(task.subject)}</strong>
+        <p>Sesi ${task.session} · ${formatDate(task.start)} s/d ${formatDate(task.deadline)}</p>
+      </div>
+      <span class="detail-status">${task.status === 1 ? "Selesai · Edit" : "Belum selesai · Edit"}</span>
+    </div>`).join("") : `<div class="detail-empty">Tidak ada tugas dalam kategori ini.</div>`;
+  activeDetailType = type;
+  document.querySelectorAll(".detail-item").forEach(item => {
+    const editItem = () => {
+      const task = state.tasks.find(entry => entry.id === item.dataset.taskId);
+      if (task) openTaskEditor(task);
+    };
+    item.addEventListener("click", editItem);
+    item.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        editItem();
+      }
+    });
+  });
+  detailModal.showModal();
+}
+
+document.querySelector("#overdueCard").addEventListener("click", () => showDetails("overdue"));
+document.querySelector("#activeCard").addEventListener("click", () => showDetails("active"));
+document.querySelector("#urgentCard").addEventListener("click", () => showDetails("future"));
+document.querySelector("#closeDetail").addEventListener("click", () => detailModal.close());
+
+async function initializeCloud() {
+  const config = window.SUPABASE_CONFIG;
+  const status = document.querySelector("#syncStatus");
+  if (!config?.url || !config?.anonKey || config.url.includes("YOUR_")) {
+    status.textContent = "Mode lokal";
+    return;
+  }
+
+  cloudClient = window.supabase.createClient(config.url, config.anonKey);
+  status.textContent = "Menghubungkan...";
+
+  const { data, error } = await cloudClient
+    .from("dashboard_state")
+    .select("data")
+    .eq("id", "riki-permana")
+    .maybeSingle();
+
+  if (!error && data?.data) {
+    applyingRemoteUpdate = true;
+    state = data.data;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    applyingRemoteUpdate = false;
+  } else if (!error) {
+    await saveToCloud();
+  }
+
+  if (error) {
+    status.textContent = "Cloud belum siap";
+    status.classList.remove("online");
+  } else {
+    status.textContent = "Tersinkron";
+    status.classList.add("online");
+  }
+
+  cloudClient
+    .channel("dashboard-state")
+    .on("postgres_changes", { event: "*", schema: "public", table: "dashboard_state" }, payload => {
+      if (!payload.new?.data) return;
+      applyingRemoteUpdate = true;
+      state = payload.new.data;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      applyingRemoteUpdate = false;
+      status.textContent = "Diperbarui live";
+      status.classList.add("online");
+    })
+    .subscribe();
+
+  render();
+}
+
+render();
+initializeCloud();

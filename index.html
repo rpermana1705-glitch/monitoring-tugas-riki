@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Tugas Kuliah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="dashboard">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">DASHBOARD TUGAS KULIAH</p>
+        <h1>RIKI PERMANA</h1>
+        <p class="subtitle">Pantau progres diskusi dan tugas tutorial online dalam satu tampilan yang ringkas dan mudah ditindaklanjuti.</p>
+      </div>
+      <div class="header-meta">
+        <span>Periode <b id="periodText">2026/2027 (Ganjil)</b></span>
+        <span>Snapshot <b id="snapshotText">9 Desember 2026</b></span>
+        <span id="syncStatus">Mode lokal</span>
+        <label class="semester-select">Semester
+          <select id="semesterSelect">
+            <option value="1">Semester 1</option>
+            <option value="2">Semester 2</option>
+            <option value="3">Semester 3</option>
+            <option value="4">Semester 4</option>
+            <option value="5">Semester 5</option>
+            <option value="6">Semester 6</option>
+            <option value="7">Semester 7</option>
+            <option value="8">Semester 8</option>
+          </select>
+        </label>
+        <button class="icon-button" id="openSettings" aria-label="Pengaturan">⚙</button>
+      </div>
+    </header>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <p>PROGRESS TOTAL</p>
+        <strong id="totalProgress">25.0%</strong>
+        <span id="totalProgressDetail">12 dari 48 tugas selesai</span>
+      </article>
+      <article class="stat-card">
+        <p>SUDAH SELESAI</p>
+        <strong id="completedCount">12</strong>
+        <span>Tugas atau diskusi berstatus ALREADY</span>
+      </article>
+      <article class="stat-card">
+        <p>BELUM SELESAI</p>
+        <strong id="remainingCount">36</strong>
+        <span id="activeCount">0 sedang aktif · 0 lewat</span>
+      </article>
+      <article class="stat-card">
+        <p>FOKUS TERDEKAT</p>
+        <strong id="focusText">Sesi 3</strong>
+        <span id="focusDetail">Belum ada tugas mendesak</span>
+      </article>
+    </section>
+
+    <section class="summary-grid">
+      <article class="summary-card" id="overdueCard">
+        <span class="summary-icon">!</span>
+        <div><strong id="overdueCount">0 tugas perlu ditinjau</strong><p>Tidak ada tugas yang melewati deadline</p></div>
+      </article>
+      <article class="summary-card" id="activeCard">
+        <span class="summary-icon">↗</span>
+        <div><strong id="activeSummary">0 tugas sedang aktif</strong><p>Tidak ada sesi yang sedang aktif</p></div>
+      </article>
+      <article class="summary-card" id="urgentCard">
+        <span class="summary-icon">◷</span>
+        <div><strong id="urgentSummary">Tidak ada deadline</strong><p>Masa mendatang belum terjadwal</p></div>
+      </article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel">
+        <header class="panel-header">
+          <div><h2>Progress per mata kuliah</h2><p>Urut dari progress tertinggi ke terendah</p></div>
+          <button class="small-button" id="addTask">+ Tambah tugas</button>
+        </header>
+        <div id="subjectList" class="subject-list"></div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-header">
+          <div><h2>Perjalanan per sesi</h2><p>Progress dihitung dari 6 mata kuliah</p></div>
+          <span class="count-badge" id="sessionCount">8 sesi</span>
+        </header>
+        <div id="sessionGrid" class="session-grid"></div>
+      </article>
+    </section>
+
+    <section class="semester-panel">
+      <header class="panel-header">
+        <div><h2>Rincian semua semester</h2><p>Klik semester untuk membuka dan memperbarui tugas</p></div>
+      </header>
+      <div id="semesterGrid" class="semester-grid">
+        <div class="semester-card active" data-semester="1"><strong>Semester 1</strong><span>48/48 tugas selesai</span><div class="progress-track"><div class="progress-fill" style="width:100%"></div></div></div>
+        <div class="semester-card" data-semester="2"><strong>Semester 2</strong><span>0/0 tugas selesai</span><div class="progress-track"><div class="progress-fill" style="width:0%"></div></div></div>
+        <div class="semester-card" data-semester="3"><strong>Semester 3</strong><span>0/0 tugas selesai</span><div class="progress-track"><div class="progress-fill" style="width:0%"></div></div></div>
+        <div class="semester-card" data-semester="4"><strong>Semester 4</strong><span>0/0 tugas selesai</span><div class="progress-track"><div class="progress-fill" style="width:0%"></div></div></div>
+        <div class="semester-card" data-semester="5"><strong>Semester 5</strong><span>0/0 tugas selesai</span><div class="progress-track"><div class="progress-fill" style="width:0%"></div></div></div>
+        <div class="semester-card" data-semester="6"><strong>Semester 6</strong><span>0/0 tugas selesai</span><div class="progress-track"><div class="progress-fill" style="width:0%"></div></div></div>
+        <div class="semester-card" data-semester="7"><strong>Semester 7</strong><span>0/0 tugas selesai</span><div class="progress-track"><div class="progress-fill" style="width:0%"></div></div></div>
+        <div class="semester-card" data-semester="8"><strong>Semester 8</strong><span>0/0 tugas selesai</span><div class="progress-track"><div class="progress-fill" style="width:0%"></div></div></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="taskModal">
+    <form id="taskForm" method="dialog">
+      <div class="modal-header">
+        <div><p class="eyebrow">DATA TUGAS</p><h2 id="modalTitle">Tambah tugas</h2></div>
+        <button type="button" class="close-button" id="closeModal">×</button>
+      </div>
+      <input type="hidden" id="taskId">
+      <label>Nama mata kuliah<input id="taskSubject" required placeholder="Contoh: Algoritma dan pemrograman"></label>
+      <div class="form-row">
+        <label>Sesi<input id="taskSession" type="number" min="1" max="8" value="1" required></label>
+        <label>Semester
+          <select id="taskSemester">
+            <option value="1">Semester 1</option>
+            <option value="2">Semester 2</option>
+            <option value="3">Semester 3</option>
+            <option value="4">Semester 4</option>
+            <option value="5">Semester 5</option>
+            <option value="6">Semester 6</option>
+            <option value="7">Semester 7</option>
+            <option value="8">Semester 8</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Status
+          <select id="taskStatus">
+            <option value="0">Belum selesai</option>
+            <option value="1">Sudah selesai</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Tanggal mulai<input id="taskStart" type="date" required></label>
+        <label>Deadline<input id="taskDeadline" type="date" required></label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="danger-button" id="deleteTask">Hapus</button>
+        <button type="submit" class="primary-button">Simpan tugas</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settingsModal">
+    <form id="settingsForm" method="dialog">
+      <div class="modal-header"><div><p class="eyebrow">PENGATURAN</p><h2>Identitas dashboard</h2></div><button type="button" class="close-button" id="closeSettings">×</button></div>
+      <label>Nama mahasiswa<input id="studentName" required></label>
+      <label>Periode akademik<input id="periodInput" required></label>
+      <label>Tanggal snapshot<input id="snapshotInput" type="date" required></label>
+      <div class="modal-actions"><button type="submit" class="primary-button">Simpan pengaturan</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detailModal">
+    <div class="detail-dialog">
+      <div class="modal-header">
+        <div><p class="eyebrow" id="detailEyebrow">RINCIAN TUGAS</p><h2 id="detailTitle">Detail tugas</h2></div>
+        <button type="button" class="close-button" id="closeDetail">×</button>
+      </div>
+      <div id="detailList" class="detail-list"></div>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js?v=4"></script>
+</body>
+</html>
