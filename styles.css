@@ -42,6 +42,21 @@ button.text-button {
 }
 button.text-button:hover { color: #d3e2ff; }
 button.text-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 2px; }
+.password-field { position: relative; display: block; }
+.password-field input { padding-right: 72px; }
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--blue-2);
+  padding: 5px;
+  font-size: 12px;
+}
+.password-toggle:hover { color: #d3e2ff; }
+.password-toggle:focus-visible { outline: 2px solid var(--blue); border-radius: 4px; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #263959; padding-bottom: 18px; }
 .eyebrow { margin: 0 0 5px; color: #83aef0; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; }
 h1 { margin: 0; font-size: clamp(32px, 4vw, 44px); line-height: 1.05; }

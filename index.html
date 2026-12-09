@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <section id="authPanel" class="auth-panel" hidden>
@@ -16,7 +16,12 @@
       <h1>Masuk ke dashboard</h1>
       <p class="subtitle">Gunakan akun email untuk membuka dan menyinkronkan tugas Anda.</p>
       <label>Email<input id="authEmail" type="email" autocomplete="email" required></label>
-      <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required></label>
+      <label>Password
+        <span class="password-field">
+          <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required>
+          <button class="password-toggle" type="button" data-target="authPassword" aria-label="Tampilkan password" aria-pressed="false">Lihat</button>
+        </span>
+      </label>
       <div class="auth-actions">
         <button class="primary-button" type="submit" id="signInButton">Masuk</button>
         <button class="small-button" type="button" id="signUpButton">Buat akun</button>
@@ -27,7 +32,12 @@
       <p class="eyebrow">PEMULIHAN AKUN</p>
       <h1>Buat password baru</h1>
       <p class="subtitle">Gunakan password minimal 8 karakter.</p>
-      <label>Password baru<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Password baru
+        <span class="password-field">
+          <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+          <button class="password-toggle" type="button" data-target="newPassword" aria-label="Tampilkan password" aria-pressed="false">Lihat</button>
+        </span>
+      </label>
       <button class="primary-button" type="submit">Simpan password baru</button>
       <button class="text-button" type="button" id="backToSignIn">Kembali ke masuk</button>
     </form>
@@ -199,6 +209,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

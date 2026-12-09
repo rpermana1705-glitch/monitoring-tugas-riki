@@ -67,6 +67,10 @@ let cloudSaveTimer = null;
 let applyingRemoteUpdate = false;
 let currentUser = null;
 let realtimeChannel = null;
+const initialUrlParams = new URLSearchParams(window.location.search);
+const initialHashParams = new URLSearchParams(window.location.hash.slice(1));
+let recoveryRequested = initialUrlParams.get("type") === "recovery"
+  || initialHashParams.get("type") === "recovery";
 const taskModal = document.querySelector("#taskModal");
 const settingsModal = document.querySelector("#settingsModal");
 const detailModal = document.querySelector("#detailModal");
@@ -366,6 +370,10 @@ function showAuth(message, mode = "login") {
 }
 
 async function loadAuthenticatedDashboard(user) {
+  if (recoveryRequested) {
+    showAuth("Masukkan password baru.", "recovery");
+    return;
+  }
   currentUser = user;
   const status = document.querySelector("#syncStatus");
   status.textContent = "Memuat data...";
@@ -376,6 +384,11 @@ async function loadAuthenticatedDashboard(user) {
     .eq("id", user.id)
     .eq("owner_id", user.id)
     .maybeSingle();
+
+  if (recoveryRequested) {
+    showAuth("Masukkan password baru.", "recovery");
+    return;
+  }
 
   if (error) {
     currentUser = null;
@@ -446,8 +459,12 @@ async function initializeCloud() {
       document.querySelector("#signOutButton").hidden = true;
       showAuth("Anda sudah keluar.");
     } else if (event === "SIGNED_IN" && session?.user) {
-      setTimeout(() => loadAuthenticatedDashboard(session.user), 0);
+      setTimeout(() => {
+        if (recoveryRequested) showAuth("Masukkan password baru.", "recovery");
+        else loadAuthenticatedDashboard(session.user);
+      }, 0);
     } else if (event === "PASSWORD_RECOVERY") {
+      recoveryRequested = true;
       setTimeout(() => showAuth("Masukkan password baru.", "recovery"), 0);
     }
   });
@@ -455,6 +472,8 @@ async function initializeCloud() {
   const { data, error } = await cloudClient.auth.getSession();
   if (error) {
     showAuth(`Gagal menghubungkan akun. ${error.message}`);
+  } else if (recoveryRequested) {
+    showAuth("Masukkan password baru.", "recovery");
   } else if (data.session?.user) {
     await loadAuthenticatedDashboard(data.session.user);
   }
@@ -512,11 +531,24 @@ document.querySelector("#passwordUpdateForm").addEventListener("submit", async e
     authMessage.textContent = `Gagal memperbarui password: ${error.message}`;
     return;
   }
+  recoveryRequested = false;
+  window.history.replaceState(null, "", window.location.pathname);
   await loadAuthenticatedDashboard(data.user);
 });
 
 document.querySelector("#backToSignIn").addEventListener("click", () => {
   showAuth("Silakan masuk dengan password Anda.");
+});
+
+document.querySelectorAll(".password-toggle").forEach(button => {
+  button.addEventListener("click", () => {
+    const input = document.getElementById(button.dataset.target);
+    const visible = input.type === "password";
+    input.type = visible ? "text" : "password";
+    button.textContent = visible ? "Sembunyikan" : "Lihat";
+    button.setAttribute("aria-label", visible ? "Sembunyikan password" : "Tampilkan password");
+    button.setAttribute("aria-pressed", String(visible));
+  });
 });
 
 document.querySelector("#signOutButton").addEventListener("click", async () => {
