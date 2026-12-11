@@ -159,6 +159,18 @@ button.text-button:hover { color: #111412; }
 .profile-avatar img[hidden], .photo-preview img[hidden], .profile-avatar span[hidden], .photo-preview span[hidden] {
   display: none;
 }
+.student-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.student-details > span { display: inline-flex; gap: 7px; }
+.student-details b { color: var(--accent); font-size: 10px; letter-spacing: .3px; }
+.student-details span span { color: var(--text); font-weight: 600; }
 
 .eyebrow {
   margin: 0 0 7px;
@@ -419,6 +431,7 @@ dialog {
   padding: 0;
   box-shadow: 0 30px 100px rgba(45,70,81,.22);
 }
+#settingsModal { max-height: calc(100vh - 32px); overflow-y: auto; }
 dialog::backdrop { background: rgba(20,23,21,.20); backdrop-filter: blur(8px); }
 .photo-modal {
   width: min(760px, calc(100% - 32px));
@@ -567,6 +580,7 @@ input:focus, select:focus { border-color: rgba(20,23,21,.62); box-shadow: 0 0 0 
   .dashboard { padding: 20px 14px 28px; }
   .topbar { display: block; }
   .profile-brand { align-items: flex-start; gap: 13px; }
+  .student-details { gap: 5px 12px; font-size: 10px; }
   .profile-avatar { width: 58px; height: 58px; }
   .profile-avatar span { font-size: 15px; }
   .photo-modal-content { padding: 28px 8px; }
