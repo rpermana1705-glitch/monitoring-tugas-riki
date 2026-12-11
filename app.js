@@ -141,6 +141,22 @@ function formatDate(value) {
     .format(new Date(`${value}T00:00:00`));
 }
 
+function updatePhotoElement(imageSelector, fallbackSelector, photo, name) {
+  const image = document.querySelector(imageSelector);
+  const fallback = document.querySelector(fallbackSelector);
+  const initials = String(name || "Mahasiswa")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(part => part.charAt(0))
+    .join("")
+    .toUpperCase();
+  image.src = photo || "";
+  image.hidden = !photo;
+  fallback.textContent = initials || "M";
+  fallback.hidden = Boolean(photo);
+}
+
 function render() {
   today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -228,22 +244,6 @@ function render() {
   } else {
     document.querySelector("#focusText").textContent = "Tidak ada";
     document.querySelector("#focusDetail").textContent = "Semua tugas selesai";
-  }
-
-  function updatePhotoElement(imageSelector, fallbackSelector, photo, name) {
-    const image = document.querySelector(imageSelector);
-    const fallback = document.querySelector(fallbackSelector);
-    const initials = String(name || "Mahasiswa")
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map(part => part.charAt(0))
-      .join("")
-      .toUpperCase();
-    image.src = photo || "";
-    image.hidden = !photo;
-    fallback.textContent = initials || "M";
-    fallback.hidden = Boolean(photo);
   }
 
   const semesterGrid = document.querySelector("#semesterGrid");
