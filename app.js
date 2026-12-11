@@ -88,6 +88,7 @@ let recoveryRequested = initialUrlParams.get("type") === "recovery"
 const taskModal = document.querySelector("#taskModal");
 const settingsModal = document.querySelector("#settingsModal");
 const detailModal = document.querySelector("#detailModal");
+const photoModal = document.querySelector("#photoModal");
 const authPanel = document.querySelector("#authPanel");
 const dashboard = document.querySelector("#dashboard");
 const authMessage = document.querySelector("#authMessage");
@@ -162,6 +163,7 @@ function render() {
   today.setHours(0, 0, 0, 0);
   document.querySelector("#studentNameHeading").textContent = state.settings.name;
   updatePhotoElement("#studentPhoto", "#studentPhotoFallback", state.settings.photo, state.settings.name);
+  document.querySelector("#openPhoto").disabled = !state.settings.photo;
   document.querySelector("#periodText").textContent = state.settings.period;
   document.querySelector("#snapshotText").textContent = new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
@@ -338,6 +340,18 @@ document.querySelector("#openSettings").addEventListener("click", () => {
   document.querySelector("#photoMessage").textContent = "";
   updatePhotoElement("#photoPreview", "#photoPreviewFallback", state.settings.photo, state.settings.name);
   settingsModal.showModal();
+});
+document.querySelector("#openPhoto").addEventListener("click", () => {
+  const photo = state.settings.photo;
+  if (!photo) return;
+  const expandedPhoto = document.querySelector("#expandedPhoto");
+  expandedPhoto.src = photo;
+  expandedPhoto.alt = `Foto profil ${state.settings.name}`;
+  photoModal.showModal();
+});
+document.querySelector("#closePhoto").addEventListener("click", () => photoModal.close());
+photoModal.addEventListener("click", event => {
+  if (event.target === photoModal) photoModal.close();
 });
 document.querySelector("#closeSettings").addEventListener("click", () => settingsModal.close());
 document.querySelector("#photoInput").addEventListener("change", event => {

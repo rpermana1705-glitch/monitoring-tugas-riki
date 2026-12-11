@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard Tugas Kuliah</title>
-  <meta name="theme-color" content="#edf7ff">
+  <meta name="theme-color" content="#f1eee6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <section id="authPanel" class="auth-panel" hidden>
@@ -53,10 +53,10 @@
   <main class="dashboard" id="dashboard" hidden>
     <header class="topbar">
       <div class="profile-brand">
-        <div class="profile-avatar" role="img" aria-label="Foto mahasiswa">
+        <button type="button" class="profile-avatar" id="openPhoto" aria-label="Perbesar foto profil" aria-haspopup="dialog" disabled>
           <img id="studentPhoto" alt="">
           <span id="studentPhotoFallback" aria-hidden="true">RP</span>
-        </div>
+        </button>
         <div>
           <p class="eyebrow">DASHBOARD TUGAS KULIAH</p>
           <h1 id="studentNameHeading">RIKI PERMANA</h1>
@@ -231,8 +231,15 @@
     </div>
   </dialog>
 
+  <dialog id="photoModal" class="photo-modal" aria-label="Foto profil mahasiswa">
+    <div class="photo-modal-content">
+      <button type="button" class="close-button photo-close" id="closePhoto" aria-label="Tutup foto">×</button>
+      <img id="expandedPhoto" alt="">
+    </div>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
