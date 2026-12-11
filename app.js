@@ -35,11 +35,23 @@ const defaultTasks = subjects.flatMap((subject, subjectIndex) =>
 const defaultSettings = {
   name: "RIKI PERMANA",
   period: "2026/2027 (Ganjil)",
-  photo: "profile-photo.jpeg"
+  nim: "057814767",
+  prodi: "Sistem Informasi",
+  fakultas: "Sains & Teknologi",
+  photo: "profile-photo.jpeg",
+  studentDetailsVersion: 1
 };
 
 function normalizeSettings(settings) {
-  return { ...defaultSettings, ...(settings || {}) };
+  const source = settings || {};
+  const normalized = { ...defaultSettings, ...source };
+  if (source.studentDetailsVersion !== 1) {
+    normalized.nim = normalized.nim || defaultSettings.nim;
+    normalized.prodi = normalized.prodi || defaultSettings.prodi;
+    normalized.fakultas = normalized.fakultas || defaultSettings.fakultas;
+  }
+  normalized.studentDetailsVersion = 1;
+  return normalized;
 }
 
 function loadState() {
@@ -162,6 +174,9 @@ function render() {
   today = new Date();
   today.setHours(0, 0, 0, 0);
   document.querySelector("#studentNameHeading").textContent = state.settings.name;
+  document.querySelector("#studentNimText").textContent = state.settings.nim || "Belum diisi";
+  document.querySelector("#studentProdiText").textContent = state.settings.prodi || "Belum diisi";
+  document.querySelector("#studentFacultyText").textContent = state.settings.fakultas || "Belum diisi";
   updatePhotoElement("#studentPhoto", "#studentPhotoFallback", state.settings.photo, state.settings.name);
   document.querySelector("#openPhoto").disabled = !state.settings.photo;
   document.querySelector("#periodText").textContent = state.settings.period;
@@ -333,6 +348,9 @@ document.querySelector("#semesterSelect").addEventListener("change", event => {
 
 document.querySelector("#openSettings").addEventListener("click", () => {
   document.querySelector("#studentName").value = state.settings.name;
+  document.querySelector("#studentNim").value = state.settings.nim || "";
+  document.querySelector("#studentProdi").value = state.settings.prodi || "";
+  document.querySelector("#studentFaculty").value = state.settings.fakultas || "";
   document.querySelector("#periodInput").value = state.settings.period;
   selectedPhoto = null;
   photoRemoved = false;
@@ -407,6 +425,10 @@ document.querySelector("#settingsForm").addEventListener("submit", event => {
   state.settings = {
     ...state.settings,
     name: document.querySelector("#studentName").value.trim(),
+    nim: document.querySelector("#studentNim").value.trim(),
+    prodi: document.querySelector("#studentProdi").value.trim(),
+    fakultas: document.querySelector("#studentFaculty").value.trim(),
+    studentDetailsVersion: 1,
     period: document.querySelector("#periodInput").value.trim(),
     ...(selectedPhoto ? { photo: selectedPhoto } : {}),
     ...(photoRemoved ? { photo: null } : {})
@@ -511,10 +533,12 @@ async function loadAuthenticatedDashboard(user) {
 
   if (data?.data) {
     applyingRemoteUpdate = true;
+    const needsProfileMigration = data.data.settings?.studentDetailsVersion !== 1;
     state = {
       ...data.data,
       settings: normalizeSettings(data.data.settings)
     };
+    state.needsProfileMigration = needsProfileMigration;
   } else {
     const userStorageKey = `${STORAGE_KEY}:${user.id}`;
     try {
@@ -525,6 +549,8 @@ async function loadAuthenticatedDashboard(user) {
     applyingRemoteUpdate = true;
   }
   state.settings = normalizeSettings(state.settings);
+  const needsProfileMigration = state.needsProfileMigration;
+  delete state.needsProfileMigration;
   localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(state));
   applyingRemoteUpdate = false;
 
@@ -539,6 +565,8 @@ async function loadAuthenticatedDashboard(user) {
       showAuth("Gagal menyimpan data awal. Periksa konfigurasi tabel dan kebijakan SQL.");
       return;
     }
+  } else if (needsProfileMigration) {
+    await saveToCloud();
   }
 
   status.textContent = "Tersinkron";
