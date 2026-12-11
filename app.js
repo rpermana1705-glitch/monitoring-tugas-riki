@@ -35,13 +35,18 @@ const defaultTasks = subjects.flatMap((subject, subjectIndex) =>
 const defaultSettings = {
   name: "RIKI PERMANA",
   period: "2026/2027 (Ganjil)",
-  snapshot: "2026-09-24"
+  photo: "profile-photo.jpeg"
 };
+
+function normalizeSettings(settings) {
+  return { ...defaultSettings, ...(settings || {}) };
+}
 
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!saved) return { tasks: defaultTasks, settings: defaultSettings, activeSemester: 1, version: 3 };
+    saved.settings = normalizeSettings(saved.settings);
     saved.tasks = saved.tasks.map(task => ({
       ...task,
       semester: Number(task.semester) || 1
@@ -64,11 +69,7 @@ function loadState() {
 function createEmptyState() {
   return {
     tasks: [],
-    settings: {
-      name: "Mahasiswa",
-      period: defaultSettings.period,
-      snapshot: new Date().toISOString().slice(0, 10)
-    },
+    settings: { ...defaultSettings, name: "Mahasiswa" },
     activeSemester: 1,
     version: 3
   };
@@ -90,9 +91,18 @@ const detailModal = document.querySelector("#detailModal");
 const authPanel = document.querySelector("#authPanel");
 const dashboard = document.querySelector("#dashboard");
 const authMessage = document.querySelector("#authMessage");
-let today = new Date(`${state.settings.snapshot}T00:00:00`);
+let today = new Date();
 let activeDetailType = "future";
+let selectedPhoto = null;
+let photoRemoved = false;
 today.setHours(0, 0, 0, 0);
+
+function localDateValue(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 function saveState() {
   const storageKey = currentUser ? `${STORAGE_KEY}:${currentUser.id}` : STORAGE_KEY;
@@ -132,11 +142,16 @@ function formatDate(value) {
 }
 
 function render() {
-  today = new Date(`${state.settings.snapshot}T00:00:00`);
+  today = new Date();
   today.setHours(0, 0, 0, 0);
-  document.querySelector("h1").textContent = state.settings.name;
+  document.querySelector("#studentNameHeading").textContent = state.settings.name;
+  updatePhotoElement("#studentPhoto", "#studentPhotoFallback", state.settings.photo, state.settings.name);
   document.querySelector("#periodText").textContent = state.settings.period;
-  document.querySelector("#snapshotText").textContent = formatDate(state.settings.snapshot);
+  document.querySelector("#snapshotText").textContent = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  }).format(today);
 
   state.activeSemester = Number(state.activeSemester) || 1;
   document.querySelector("#semesterSelect").value = String(state.activeSemester);
@@ -215,6 +230,22 @@ function render() {
     document.querySelector("#focusDetail").textContent = "Semua tugas selesai";
   }
 
+  function updatePhotoElement(imageSelector, fallbackSelector, photo, name) {
+    const image = document.querySelector(imageSelector);
+    const fallback = document.querySelector(fallbackSelector);
+    const initials = String(name || "Mahasiswa")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map(part => part.charAt(0))
+      .join("")
+      .toUpperCase();
+    image.src = photo || "";
+    image.hidden = !photo;
+    fallback.textContent = initials || "M";
+    fallback.hidden = Boolean(photo);
+  }
+
   const semesterGrid = document.querySelector("#semesterGrid");
   semesterGrid.innerHTML = Array.from({ length: 8 }, (_, index) => {
     const semester = index + 1;
@@ -245,8 +276,8 @@ function openTaskEditor(task) {
   document.querySelector("#taskSession").value = task?.session || 1;
   document.querySelector("#taskSemester").value = String(task?.semester || state.activeSemester);
   document.querySelector("#taskStatus").value = String(task?.status ?? 0);
-  document.querySelector("#taskStart").value = task?.start || state.settings.snapshot;
-  document.querySelector("#taskDeadline").value = task?.deadline || state.settings.snapshot;
+  document.querySelector("#taskStart").value = task?.start || localDateValue();
+  document.querySelector("#taskDeadline").value = task?.deadline || localDateValue();
   document.querySelector("#deleteTask").hidden = !task;
   taskModal.showModal();
 }
@@ -301,16 +332,70 @@ document.querySelector("#semesterSelect").addEventListener("change", event => {
 document.querySelector("#openSettings").addEventListener("click", () => {
   document.querySelector("#studentName").value = state.settings.name;
   document.querySelector("#periodInput").value = state.settings.period;
-  document.querySelector("#snapshotInput").value = state.settings.snapshot;
+  selectedPhoto = null;
+  photoRemoved = false;
+  document.querySelector("#photoInput").value = "";
+  document.querySelector("#photoMessage").textContent = "";
+  updatePhotoElement("#photoPreview", "#photoPreviewFallback", state.settings.photo, state.settings.name);
   settingsModal.showModal();
 });
 document.querySelector("#closeSettings").addEventListener("click", () => settingsModal.close());
+document.querySelector("#photoInput").addEventListener("change", event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const message = document.querySelector("#photoMessage");
+  if (!file.type.startsWith("image/")) {
+    message.textContent = "File harus berupa gambar.";
+    event.target.value = "";
+    return;
+  }
+  if (file.size > 1.5 * 1024 * 1024) {
+    message.textContent = "Ukuran foto melebihi batas 1,5 MB.";
+    event.target.value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.addEventListener("load", () => {
+    if (typeof reader.result !== "string" || !reader.result.startsWith("data:image/")) {
+      message.textContent = "Foto tidak dapat dibaca. Silakan pilih file gambar lain.";
+      return;
+    }
+    selectedPhoto = reader.result;
+    photoRemoved = false;
+    message.textContent = "";
+    updatePhotoElement(
+      "#photoPreview",
+      "#photoPreviewFallback",
+      selectedPhoto,
+      document.querySelector("#studentName").value
+    );
+  });
+  reader.addEventListener("error", () => {
+    message.textContent = "Gagal membaca foto. Silakan coba lagi.";
+  });
+  reader.readAsDataURL(file);
+});
+document.querySelector("#removePhotoButton").addEventListener("click", () => {
+  selectedPhoto = null;
+  photoRemoved = true;
+  document.querySelector("#photoInput").value = "";
+  document.querySelector("#photoMessage").textContent = "";
+  updatePhotoElement(
+    "#photoPreview",
+    "#photoPreviewFallback",
+    null,
+    document.querySelector("#studentName").value
+  );
+});
 document.querySelector("#settingsForm").addEventListener("submit", event => {
   event.preventDefault();
   state.settings = {
+    ...state.settings,
     name: document.querySelector("#studentName").value.trim(),
     period: document.querySelector("#periodInput").value.trim(),
-    snapshot: document.querySelector("#snapshotInput").value
+    ...(selectedPhoto ? { photo: selectedPhoto } : {}),
+    ...(photoRemoved ? { photo: null } : {})
   };
   settingsModal.close();
   saveState();
@@ -412,7 +497,10 @@ async function loadAuthenticatedDashboard(user) {
 
   if (data?.data) {
     applyingRemoteUpdate = true;
-    state = data.data;
+    state = {
+      ...data.data,
+      settings: normalizeSettings(data.data.settings)
+    };
   } else {
     const userStorageKey = `${STORAGE_KEY}:${user.id}`;
     try {
@@ -422,6 +510,7 @@ async function loadAuthenticatedDashboard(user) {
     }
     applyingRemoteUpdate = true;
   }
+  state.settings = normalizeSettings(state.settings);
   localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(state));
   applyingRemoteUpdate = false;
 
@@ -452,7 +541,10 @@ async function loadAuthenticatedDashboard(user) {
     }, payload => {
       if (!payload.new?.data || payload.new.owner_id !== currentUser?.id) return;
       applyingRemoteUpdate = true;
-      state = payload.new.data;
+      state = {
+        ...payload.new.data,
+        settings: normalizeSettings(payload.new.data.settings)
+      };
       localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(state));
       render();
       applyingRemoteUpdate = false;
@@ -608,4 +700,20 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+let dailyRefreshTimer;
+function scheduleDailyRefresh() {
+  clearTimeout(dailyRefreshTimer);
+  const nextDay = new Date();
+  nextDay.setHours(24, 0, 0, 100);
+  dailyRefreshTimer = setTimeout(() => {
+    render();
+    scheduleDailyRefresh();
+  }, nextDay.getTime() - Date.now());
+}
+
+window.addEventListener("focus", render);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) render();
+});
+scheduleDailyRefresh();
 initializeCloud();

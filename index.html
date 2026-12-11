@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard Tugas Kuliah</title>
-  <meta name="theme-color" content="#0c172d">
+  <meta name="theme-color" content="#edf7ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <section id="authPanel" class="auth-panel" hidden>
@@ -52,14 +52,20 @@
 
   <main class="dashboard" id="dashboard" hidden>
     <header class="topbar">
-      <div>
-        <p class="eyebrow">DASHBOARD TUGAS KULIAH</p>
-        <h1>RIKI PERMANA</h1>
-        <p class="subtitle">Pantau progres diskusi dan tugas tutorial online dalam satu tampilan yang ringkas dan mudah ditindaklanjuti.</p>
+      <div class="profile-brand">
+        <div class="profile-avatar" role="img" aria-label="Foto mahasiswa">
+          <img id="studentPhoto" alt="">
+          <span id="studentPhotoFallback" aria-hidden="true">RP</span>
+        </div>
+        <div>
+          <p class="eyebrow">DASHBOARD TUGAS KULIAH</p>
+          <h1 id="studentNameHeading">RIKI PERMANA</h1>
+          <p class="subtitle">Pantau progres diskusi dan tugas tutorial online dalam satu tampilan yang ringkas dan mudah ditindaklanjuti.</p>
+        </div>
       </div>
       <div class="header-meta">
         <span>Periode <b id="periodText">2026/2027 (Ganjil)</b></span>
-        <span>Snapshot <b id="snapshotText">9 Desember 2026</b></span>
+        <span>Hari ini <b id="snapshotText">11 Desember 2026</b></span>
         <span id="syncStatus">Mode lokal</span>
         <button class="small-button install-app-button" type="button" hidden>Pasang aplikasi</button>
         <button class="small-button" id="signOutButton" hidden>Keluar</button>
@@ -199,7 +205,18 @@
       <div class="modal-header"><div><p class="eyebrow">PENGATURAN</p><h2>Identitas dashboard</h2></div><button type="button" class="close-button" id="closeSettings">×</button></div>
       <label>Nama mahasiswa<input id="studentName" required></label>
       <label>Periode akademik<input id="periodInput" required></label>
-      <label>Tanggal snapshot<input id="snapshotInput" type="date" required></label>
+      <div class="photo-setting">
+        <div class="photo-preview" role="img" aria-label="Pratinjau foto mahasiswa">
+          <img id="photoPreview" alt="">
+          <span id="photoPreviewFallback" aria-hidden="true">RP</span>
+        </div>
+        <div class="photo-setting-controls">
+          <label>Foto mahasiswa<input id="photoInput" type="file" accept="image/*"></label>
+          <p class="photo-help">Pilih foto berukuran maksimal 1,5 MB.</p>
+          <button type="button" class="text-button" id="removePhotoButton">Hapus foto</button>
+        </div>
+      </div>
+      <p class="photo-message" id="photoMessage" role="status" aria-live="polite"></p>
       <div class="modal-actions"><button type="submit" class="primary-button">Simpan pengaturan</button></div>
     </form>
   </dialog>
@@ -216,6 +233,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

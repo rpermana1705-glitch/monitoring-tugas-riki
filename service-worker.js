@@ -1,10 +1,11 @@
-const CACHE_NAME = "monitoring-tugas-shell-v1";
+const CACHE_NAME = "monitoring-tugas-shell-v3";
 const APP_ROOT = new URL("./", self.location.href);
 const SHELL_FILES = [
   APP_ROOT.href,
   new URL("index.html", APP_ROOT).href,
-  new URL("styles.css?v=3", APP_ROOT).href,
-  new URL("app.js?v=9", APP_ROOT).href,
+  new URL("styles.css?v=5", APP_ROOT).href,
+  new URL("app.js?v=12", APP_ROOT).href,
+  new URL("profile-photo.jpeg", APP_ROOT).href,
   new URL("supabase-config.js", APP_ROOT).href,
   new URL("manifest.webmanifest", APP_ROOT).href,
   new URL("icon-192.png", APP_ROOT).href,
