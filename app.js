@@ -245,12 +245,21 @@ function render() {
   }
   document.querySelector("#sessionCount").textContent = `${maxSession} sesi`;
   document.querySelector("#sessionGrid").innerHTML = sessions.map(item => `
-    <div class="session-card ${item.count && item.percent < 100 ? "active" : ""}" data-session="${item.session}">
+    <div class="session-card ${item.count && item.percent < 100 ? "active" : ""}" data-session="${item.session}" role="button" tabindex="0" aria-label="Lihat tugas Sesi ${item.session}">
       <div class="session-card-title"><span>Sesi ${item.session}</span><span>${item.percent.toFixed(1)}%</span></div>
       <p>${escapeHtml(item.detail)}</p>
       <div class="progress-track"><div class="progress-fill" style="width:${item.percent}%"></div></div>
     </div>`).join("");
-  document.querySelectorAll(".session-card").forEach(card => card.addEventListener("click", () => openSessionEditor(Number(card.dataset.session))));
+  document.querySelectorAll(".session-card").forEach(card => {
+    const showSession = () => showDetails("session", Number(card.dataset.session));
+    card.addEventListener("click", showSession);
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        showSession();
+      }
+    });
+  });
 
   const nearest = [...tasks]
     .filter(task => task.status === 0)
@@ -297,17 +306,6 @@ function openTaskEditor(task) {
   document.querySelector("#taskDeadline").value = task?.deadline || localDateValue();
   document.querySelector("#deleteTask").hidden = !task;
   taskModal.showModal();
-}
-
-function openSessionEditor(session) {
-  const task = state.tasks.find(item =>
-    Number(item.semester) === state.activeSemester && Number(item.session) === session
-  );
-  if (task) openTaskEditor(task);
-  else {
-    openTaskEditor(null);
-    document.querySelector("#taskSession").value = session;
-  }
 }
 
 document.querySelector("#addTask").addEventListener("click", () => openTaskEditor(null));
@@ -437,7 +435,7 @@ document.querySelector("#settingsForm").addEventListener("submit", event => {
   saveState();
 });
 
-function showDetails(type) {
+function showDetails(type, session) {
   const tasks = state.tasks.filter(task => Number(task.semester) === state.activeSemester);
   let title = "";
   let eyebrow = "";
@@ -456,6 +454,12 @@ function showDetails(type) {
       const deadline = new Date(`${task.deadline}T23:59:59`);
       return start <= today && today <= deadline;
     });
+  } else if (type === "session") {
+    title = `Tugas Sesi ${session}`;
+    eyebrow = `SEMESTER ${state.activeSemester}`;
+    items = tasks
+      .filter(task => Number(task.session) === session)
+      .sort((a, b) => a.subject.localeCompare(b.subject));
   } else {
     title = "Deadline mendatang";
     eyebrow = "JADWAL TERDEKAT";
@@ -466,6 +470,9 @@ function showDetails(type) {
 
   document.querySelector("#detailEyebrow").textContent = eyebrow;
   document.querySelector("#detailTitle").textContent = title;
+  const emptyMessage = type === "session"
+    ? `Belum ada tugas pada Sesi ${session} di Semester ${state.activeSemester}.`
+    : "Tidak ada tugas dalam kategori ini.";
   document.querySelector("#detailList").innerHTML = items.length ? items.map(task => `
     <div class="detail-item" data-task-id="${escapeHtml(task.id)}" role="button" tabindex="0" title="Klik untuk mengedit tugas">
       <div>
@@ -473,7 +480,7 @@ function showDetails(type) {
         <p>Sesi ${task.session} · ${formatDate(task.start)} s/d ${formatDate(task.deadline)}</p>
       </div>
       <span class="detail-status">${task.status === 1 ? "Selesai · Edit" : "Belum selesai · Edit"}</span>
-    </div>`).join("") : `<div class="detail-empty">Tidak ada tugas dalam kategori ini.</div>`;
+    </div>`).join("") : `<div class="detail-empty">${emptyMessage}</div>`;
   activeDetailType = type;
   document.querySelectorAll(".detail-item").forEach(item => {
     const editItem = () => {
