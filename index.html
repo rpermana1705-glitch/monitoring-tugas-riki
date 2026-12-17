@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard Tugas Kuliah</title>
-  <meta name="theme-color" content="#f1eee6">
+  <meta name="theme-color" content="#100b1b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <section id="authPanel" class="auth-panel" hidden>
@@ -91,22 +91,22 @@
     </header>
 
     <section class="stats-grid">
-      <article class="stat-card">
+      <article class="stat-card" id="progressCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="detailModal" aria-label="Lihat seluruh rincian tugas semester aktif">
         <p>PROGRESS TOTAL</p>
         <strong id="totalProgress">25.0%</strong>
         <span id="totalProgressDetail">12 dari 48 tugas selesai</span>
       </article>
-      <article class="stat-card">
+      <article class="stat-card" id="completedTasksCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="detailModal" aria-label="Lihat rincian tugas yang sudah selesai">
         <p>SUDAH SELESAI</p>
         <strong id="completedCount">12</strong>
         <span>Tugas atau diskusi berstatus ALREADY</span>
       </article>
-      <article class="stat-card">
+      <article class="stat-card" id="remainingTasksCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="detailModal" aria-label="Lihat rincian tugas yang belum selesai">
         <p>BELUM SELESAI</p>
         <strong id="remainingCount">36</strong>
         <span id="activeCount">0 sedang aktif · 0 lewat</span>
       </article>
-      <article class="stat-card">
+      <article class="stat-card" id="focusTasksCard" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="detailModal" aria-label="Lihat tugas dengan deadline terdekat">
         <p>FOKUS TERDEKAT</p>
         <strong id="focusText">Sesi 3</strong>
         <span id="focusDetail">Belum ada tugas mendesak</span>
@@ -248,6 +248,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

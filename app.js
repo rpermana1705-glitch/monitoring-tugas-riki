@@ -460,6 +460,31 @@ function showDetails(type, session) {
     items = tasks
       .filter(task => Number(task.session) === session)
       .sort((a, b) => a.subject.localeCompare(b.subject));
+  } else if (type === "progress") {
+    title = "Semua tugas semester ini";
+    eyebrow = `SEMESTER ${state.activeSemester} · SELURUH DATA`;
+    items = [...tasks].sort((a, b) =>
+      Number(a.session) - Number(b.session) || a.subject.localeCompare(b.subject)
+    );
+  } else if (type === "completed") {
+    title = "Tugas sudah selesai";
+    eyebrow = `SEMESTER ${state.activeSemester} · SELESAI`;
+    items = tasks
+      .filter(task => task.status === 1)
+      .sort((a, b) => Number(a.session) - Number(b.session) || a.subject.localeCompare(b.subject));
+  } else if (type === "remaining") {
+    title = "Tugas belum selesai";
+    eyebrow = `SEMESTER ${state.activeSemester} · BELUM SELESAI`;
+    items = tasks
+      .filter(task => task.status !== 1)
+      .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.subject.localeCompare(b.subject));
+  } else if (type === "focus") {
+    title = "Fokus terdekat";
+    eyebrow = `SEMESTER ${state.activeSemester} · DEADLINE TERDEKAT`;
+    const nearest = tasks
+      .filter(task => task.status !== 1)
+      .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.subject.localeCompare(b.subject))[0];
+    items = nearest ? [nearest] : [];
   } else {
     title = "Deadline mendatang";
     eyebrow = "JADWAL TERDEKAT";
@@ -470,9 +495,17 @@ function showDetails(type, session) {
 
   document.querySelector("#detailEyebrow").textContent = eyebrow;
   document.querySelector("#detailTitle").textContent = title;
-  const emptyMessage = type === "session"
-    ? `Belum ada tugas pada Sesi ${session} di Semester ${state.activeSemester}.`
-    : "Tidak ada tugas dalam kategori ini.";
+  const emptyMessages = {
+    session: `Belum ada tugas pada Sesi ${session} di Semester ${state.activeSemester}.`,
+    progress: `Belum ada tugas pada Semester ${state.activeSemester}.`,
+    completed: "Belum ada tugas yang selesai pada semester ini.",
+    remaining: "Semua tugas pada semester ini sudah selesai.",
+    focus: "Tidak ada tugas yang perlu dikerjakan. Semua tugas sudah selesai.",
+    overdue: "Tidak ada tugas yang melewati deadline.",
+    active: "Tidak ada tugas yang sedang aktif.",
+    future: "Tidak ada deadline mendatang."
+  };
+  const emptyMessage = emptyMessages[type] || "Tidak ada tugas dalam kategori ini.";
   document.querySelector("#detailList").innerHTML = items.length ? items.map(task => `
     <div class="detail-item" data-task-id="${escapeHtml(task.id)}" role="button" tabindex="0" title="Klik untuk mengedit tugas">
       <div>
@@ -501,6 +534,21 @@ function showDetails(type, session) {
 document.querySelector("#overdueCard").addEventListener("click", () => showDetails("overdue"));
 document.querySelector("#activeCard").addEventListener("click", () => showDetails("active"));
 document.querySelector("#urgentCard").addEventListener("click", () => showDetails("future"));
+[
+  ["#progressCard", "progress"],
+  ["#completedTasksCard", "completed"],
+  ["#remainingTasksCard", "remaining"],
+  ["#focusTasksCard", "focus"]
+].forEach(([selector, type]) => {
+  const card = document.querySelector(selector);
+  card.addEventListener("click", () => showDetails(type));
+  card.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      showDetails(type);
+    }
+  });
+});
 document.querySelector("#closeDetail").addEventListener("click", () => detailModal.close());
 
 function showAuth(message, mode = "login") {
